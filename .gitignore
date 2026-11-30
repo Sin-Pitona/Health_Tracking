@@ -1,0 +1,16 @@
+# Игнорируем системный мусор
+.venv/
+__pycache__/
+.idea/
+*.pyc
+*.metadata
+
+# Игнорируем медиа и данные
+*.png
+*.jpg
+*.mp3
+*.wav
+*.db
+*.task
+*.pt
+*.docx
