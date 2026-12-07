@@ -8,12 +8,16 @@ import database
 import torch
 import sounddevice as sd
 from tkcalendar import Calendar
+from tkinter import filedialog
+import base64
+import mimetypes
+from PIL import Image
 
 def AI_fitness_traner_opening(is_aftarisation, aftarisation_login):
     device = torch.device("cpu")
     text_to_voice_model, example_text = torch.hub.load(repo_or_dir="snakers4/silero-models", model="silero_tts",language="ru", speaker="v3_1_ru")
     client = OpenAI(base_url = "http://localhost:11434/v1", api_key = "ollama")
-    chat_history = [{"role":"system", "content":"Ты — фитнес тренер, твоя задача помогать пользователю на любую тему, связанную со спортом.Ты ОБЯЗАН ОТВЕЧАТЬ ТОЛЬКО НА РУССКОМ ЯЗЫКЕ"}]
+    chat_history = [{"role":"system", "content":"Ты — медицинский помощник. Не ставишь диагнозы, но даёшь рекомендации исходя из запроса.Ты ОБЯЗАН ОТВЕЧАТЬ ТОЛЬКО НА РУССКОМ ЯЗЫКЕ"}]
 
     recognition = sr.Recognizer()
     recognition.pause_threshold = 2
@@ -80,43 +84,24 @@ def AI_fitness_traner_opening(is_aftarisation, aftarisation_login):
         thread2.start()
         speak_button.configure(fg_color = "green")
 
-    def dialog():
-        print("ГОВОРИТЕ!")
-        with sr.Microphone() as dialog_sound:
-            recognition.adjust_for_ambient_noise(dialog_sound, duration=0.5)
-            try:
-                dialog_audio = recognition.listen(dialog_sound, timeout = 3)
-                print("ИНФОРМАЦИЯ СОБРАНА")
-                dialog_text = recognition.recognize_google(dialog_audio, language = "ru-RU")
-            except sr.RequestError:
-                print("Ошибка RequestError")
-                dialog_text = ""
-            except sr.WaitTimeoutError:
-                print("Ошибка WaitTimeoutError")
-                dialog_text = ""
-            except sr.UnknownValueError:
-                print("Ошибка UnknownValueError")
-                dialog_text = ""
+    def image_analising():
+        opened_file = filedialog.askopenfilename(title="Выберите фото с блюдом",filetypes=[("Изображения", "*.jpg *.jpeg *.png")])
+        if opened_file:
+            with open(opened_file, "rb") as file:
+                base64_image = base64.b64encode(file.read()).decode("utf-8")
+            mime_type, _ = mimetypes.guess_type(opened_file)
 
-        print(f"ВЫ СКАЗАЛИ: {dialog_text}")
+            image_response = client.chat.completions.create(model = "qwen3-vl:8b", max_tokens = 10000, messages = [{"role":"user", "content": [{"type":"text", "text":"Распознай блюдо на фото и напиши кбжу, ответь кратко"}, {"type":"image_url","image_url":{"url":f"data:{mime_type};base64,{base64_image}"}}]}])
+            response_text = image_response.choices[0].message.content
 
+            image_bot_message_text_box = CTkTextbox(chat_frame, wrap="word", font=("Arial", 12),height=len(response_text) * 0.75)
+            image_bot_message_text_box.pack(side="top", anchor="w", pady=10)
+            image_bot_message_text_box.insert("1.0", response_text)
 
-
-        chat_history.append({"role":"user", "content": dialog_text})
-        dialog_response = client.chat.completions.create(model = "qwen2.5:7b", temperature = 0.7, max_tokens = 350, messages = chat_history)
-
-        dialog_AI_message = dialog_response.choices[0].message.content
-        print(f"ОТВЕТ НЕЙРОНКИ:{dialog_text}")
-
-        dialog_text_to_voice = text_to_voice_model.apply_tts(text = dialog_AI_message, speaker = "aidar", sample_rate = 48000)
-        sd.play(dialog_text_to_voice.numpy(), 48000)
-
-        chat_history.append({"role": "assistant", "content": dialog_AI_message})
-
-    def dialog_thread():
-        dialog_thread = threading.Thread(target = dialog)
-        dialog_thread.daemon = True
-        dialog_thread.start()
+    def image_analising_thread():
+        image_analising_thread = threading.Thread(target = image_analising)
+        image_analising_thread.daemon = True
+        image_analising_thread.start()
 
     text_frame = CTkFrame(main_root, width = 470, height = 100, fg_color = "#1d1e1e")
     text_frame.place(relx = .3, rely = .9, anchor = CENTER)
@@ -130,7 +115,7 @@ def AI_fitness_traner_opening(is_aftarisation, aftarisation_login):
     speak_button = CTkButton(main_root, text = "🎤",width = 10, corner_radius = 10, bg_color = "#1d1e1e", command = voice_info_input_thread)
     speak_button.place(relx = .525, rely = .87, anchor = CENTER)
 
-    dialog_button = CTkButton(main_root, text = "📞", width = 80, bg_color = "#1d1e1e", command = dialog_thread)
+    dialog_button = CTkButton(main_root, text = "📤", width = 80, bg_color = "#1d1e1e", command = image_analising_thread)
     dialog_button.place(relx = .5, rely = .93, anchor = CENTER)
 
     chat_frame = CTkScrollableFrame(main_root, width = 440, height = 530, corner_radius = 10)
@@ -204,7 +189,7 @@ def AI_fitness_traner_opening(is_aftarisation, aftarisation_login):
             add_history_response = client.chat.completions.create(model = "qwen2.5:7b", max_tokens = 1000, temperature = 0.7, messages = chat_history)
             add_history_message = add_history_response.choices[0].message.content
             print(add_history_message)
-            database.insert_info_to_history(aftarisation_login, add_history_message, "ИИ Фитнес Тренер")
+            database.insert_info_to_history(aftarisation_login, add_history_message, "ИИ Ассистент Здоровья")
         main_root.destroy()
 
     main_root.protocol("WM_DELETE_WINDOW", on_closing_add_history)
