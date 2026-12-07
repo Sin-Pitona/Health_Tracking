@@ -17,7 +17,7 @@ def AI_fitness_traner_opening(is_aftarisation, aftarisation_login):
     device = torch.device("cpu")
     text_to_voice_model, example_text = torch.hub.load(repo_or_dir="snakers4/silero-models", model="silero_tts",language="ru", speaker="v3_1_ru")
     client = OpenAI(base_url = "http://localhost:11434/v1", api_key = "ollama")
-    chat_history = [{"role":"system", "content":"Ты — медицинский помощник. Не ставишь диагнозы, но даёшь рекомендации исходя из запроса.Ты ОБЯЗАН ОТВЕЧАТЬ ТОЛЬКО НА РУССКОМ ЯЗЫКЕ"}]
+    chat_history = [{"role":"system", "content":"Ты — фитнес тренер, твоя задача помогать пользователю на любую тему, связанную со спортом.Ты ОБЯЗАН ОТВЕЧАТЬ ТОЛЬКО НА РУССКОМ ЯЗЫКЕ"}]
 
     recognition = sr.Recognizer()
     recognition.pause_threshold = 2
