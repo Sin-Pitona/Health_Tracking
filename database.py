@@ -5,10 +5,10 @@ import datetime
 HT_data_base = sqlite3.connect("HT_Data_Base.db")
 HT_cursor = HT_data_base.cursor()
 
-HT_cursor.execute("CREATE TABLE IF NOT EXISTS DataBase(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, surname TEXT NOT NULL, login TEXT NOT NULL, password TEXT NOT NULL, module TEXT NOT NULL, info TEXT NOT NULL, dates TEXT NOT NULL, medcard_module TEXT NOT NULL, medcard_info TEXT NOT NULL, medcard_dates TEXT NOT NULL)")
+HT_cursor.execute("CREATE TABLE IF NOT EXISTS DataBase(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, surname TEXT NOT NULL, login TEXT NOT NULL, password TEXT NOT NULL, module TEXT NOT NULL, info TEXT NOT NULL, dates TEXT NOT NULL, medcard_module TEXT NOT NULL, medcard_info TEXT NOT NULL, medcard_dates TEXT NOT NULL, texting_dates TEXT NOT NULL, texting_info TEXT NOT NULL)")
 
 def create_account(Name,Surname,Login,Password):
-    HT_cursor.execute('INSERT INTO DataBase(name, surname, login, password, module, info, dates, medcard_module, medcard_info, medcard_dates) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (Name, Surname, Login, Password,"None", "None","None", "None", "None", "None"))
+    HT_cursor.execute('INSERT INTO DataBase(name, surname, login, password, module, info, dates, medcard_module, medcard_info, medcard_dates, texting_dates, texting_info) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (Name, Surname, Login, Password,"None", "None","None", "None", "None", "None", "None", "None"))
     HT_data_base.commit()
 
 def found_login(login):
@@ -188,6 +188,60 @@ def delete_acc_medcard_info(login,text):
 
     HT_cursor.execute("UPDATE DataBase SET medcard_module = ?, medcard_info = ?, medcard_dates = ? WHERE login = ?", (del_medcard_module_massive_app, del_medcard_info_massive_app, del_medcard_dates_massive_app, login))
     HT_data_base.commit()
+
+def insert_texting(login, date, text):
+    HT_cursor.execute("SELECT texting_dates, texting_info FROM DataBase WHERE login = ?",(login,))
+    texting_massive = HT_cursor.fetchone()
+    print(f"texting_massive: {texting_massive}")
+    texting_dates_inf = texting_massive[0]
+    texting_info_inf = texting_massive[1]
+
+    if texting_dates_inf == "None":
+        texting_dates_massive = []
+        texting_dates_massive.append(date)
+
+        texting_info_inf = []
+        texting_info_inf.append(text)
+
+        print(f"ДО: None ПОСЛЕ: {texting_dates_massive} {texting_info_inf}")
+
+        texting_dates_massive_app = json.dumps(texting_dates_massive, ensure_ascii=False)
+        texting_info_inf_app = json.dumps(texting_info_inf, ensure_ascii=False)
+
+        HT_cursor.execute("UPDATE DataBase SET texting_dates = ?, texting_info = ? WHERE login = ?", (texting_dates_massive_app,texting_info_inf_app, login))
+        HT_data_base.commit()
+
+    else:
+        texting_dates_massive_load = json.loads(texting_dates_inf)
+        texting_info_inf_load = json.loads(texting_info_inf)
+
+        print(f"ДО: {texting_dates_massive_load} {texting_info_inf_load}")
+
+        texting_dates_massive_load.append(date)
+        texting_info_inf_load.append(text)
+
+        print(f"ПОСЛЕ: {texting_dates_massive_load} {texting_info_inf_load}")
+
+        texting_dates_massive_load_app = json.dumps(texting_dates_massive_load, ensure_ascii=False)
+        texting_info_inf_load_app = json.dumps(texting_info_inf_load, ensure_ascii=False)
+
+        HT_cursor.execute("UPDATE DataBase SET texting_dates = ?, texting_info = ? WHERE login = ?", (texting_dates_massive_load_app,texting_info_inf_load_app, login))
+        HT_data_base.commit()
+
+def get_texting(login, date):
+    HT_cursor.execute("SELECT texting_dates, texting_info FROM DataBase WHERE login = ?", (login,))
+    get_texting_massive = HT_cursor.fetchone()
+    get_date_massive = get_texting_massive[0]
+    get_text_massive = get_texting_massive[1]
+
+    get_date_massive_loads = json.loads(get_date_massive)
+    get_text_massive_loads = json.loads(get_text_massive)
+
+    for i in range(len(get_date_massive_loads)):
+        print(get_date_massive_loads, date)
+        if get_date_massive_loads[i] == date:
+            return get_text_massive_loads[i]
+
 #HT_cursor.execute("SELECT * FROM DataBase")
 #massive = HT_cursor.fetchall()
 #print(massive)

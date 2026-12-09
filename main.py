@@ -44,7 +44,7 @@ def main_menu_create():
     #history_founding = CTkEntry(main_canvas, fg_color = "#1f6aa5", bg_color = "#3d3d3d", border_color = "#1f6aa5", width = 190, placeholder_text = "Поиск...")
     #history_founding.place(relx = .11, rely = .045, anchor = CENTER)
 
-    history_values = ["Все", "ИИ Ассистент Здоровья", "ИИ Психолог", "Здоровая осанка"]
+    history_values = ["Все", "ИИ Ассистент Здоровья", "ИИ Психолог", "ИИ Фитнес Тренер"]
     history_filters = CTkOptionMenu(main_canvas, fg_color = "#1f6aa5", bg_color = "#3d3d3d", width = 190, values = history_values)
     history_filters.place(relx = .11, rely = .045, anchor = CENTER)
 
